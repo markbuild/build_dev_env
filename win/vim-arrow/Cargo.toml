@@ -1,0 +1,25 @@
+[package]
+name = "vim-arrows"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "vim-arrows"
+path = "src/main.rs"
+
+[dependencies]
+winapi = { version = "0.3", features = [
+    "winuser",
+    "libloaderapi",
+    "minwindef",
+    "windef",
+    "winnt",
+] }
+
+# 发布版优化：体积更小、启动更快
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
