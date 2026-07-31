@@ -17,13 +17,26 @@ use std::ptr::null_mut;
 
 use winapi::shared::minwindef::{LPARAM, LRESULT, WPARAM};
 use winapi::shared::windef::HHOOK;
+use winapi::shared::winerror::ERROR_ALREADY_EXISTS;
+use winapi::um::errhandlingapi::GetLastError;
+use winapi::um::handleapi::CloseHandle;
 use winapi::um::libloaderapi::GetModuleHandleW;
+use winapi::um::synchapi::CreateMutexW;
+use winapi::um::winnt::WCHAR;
 use winapi::um::winuser::{
     CallNextHookEx, DispatchMessageW, GetMessageW, SendInput, SetWindowsHookExW,
     TranslateMessage, UnhookWindowsHookEx, INPUT, INPUT_KEYBOARD, KBDLLHOOKSTRUCT,
     KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, LLKHF_ALTDOWN, MSG, VK_DOWN, VK_LEFT, VK_MENU,
     VK_RIGHT, VK_UP, WH_KEYBOARD_LL, WM_KEYDOWN, WM_SYSKEYDOWN,
 };
+
+// 全局唯一标识，用于命名互斥体，避免重复启动
+const MUTEX_NAME: &str = "Local\\VimArrows_SingleInstance_Mutex_9F2C1E7A";
+
+/// 将 &str 转成以 \0 结尾的 UTF-16 宽字符串（Win32 API 需要）
+fn to_wide(s: &str) -> Vec<WCHAR> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
 
 // H / J / K / L 的虚拟键码
 const VK_H: i32 = 0x48;
@@ -105,6 +118,26 @@ unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -
 
 fn main() {
     unsafe {
+        // ---- 单实例检测 ----
+        // 创建一个具名互斥体；如果它已经存在，说明程序已经在运行，直接退出。
+        let mutex_name_wide = to_wide(MUTEX_NAME);
+        let mutex_handle = CreateMutexW(null_mut(), 0, mutex_name_wide.as_ptr());
+
+        if mutex_handle.is_null() {
+            // 创建失败（极少见），无法判断是否已有实例，直接退出更安全
+            return;
+        }
+
+        if GetLastError() == ERROR_ALREADY_EXISTS {
+            // 已有实例在运行，关闭句柄并退出，不再安装钩子
+            CloseHandle(mutex_handle);
+            return;
+        }
+        // 注意：故意不 CloseHandle(mutex_handle)。
+        // 进程存活期间持有该互斥体句柄，进程退出时系统会自动释放，
+        // 从而让下一次启动能正确检测到"未运行"状态。
+
+        // ---- 安装全局键盘钩子 ----
         let h_instance = GetModuleHandleW(null_mut());
         HOOK_HANDLE = SetWindowsHookExW(WH_KEYBOARD_LL, Some(hook_proc), h_instance, 0);
 
