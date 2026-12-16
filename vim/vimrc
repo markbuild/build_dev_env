@@ -163,6 +163,8 @@ augroup unicodeTableMaker
   iabbrev <buffer><silent> tbad. ⧩
   iabbrev <buffer><silent> tbnode. ◉
   iabbrev <buffer><silent> tblcnode. ├─◉
+  iabbrev <buffer><silent> tbco. [•]
+  iabbrev <buffer><silent> tbem. [ ]
 augroup END
 
 augroup html_snippets

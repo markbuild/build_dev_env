@@ -555,6 +555,10 @@
 	ZWN0CBEaJCkyN0lMUVNYXmdud36FjpCSlKOos7zDxgAAAAAAAAEBAAAAAAAAABwAAAAA
 	AAAAAAAAAAAAAADP
 	</data>
+	<key>FontHeightSpacing</key>
+	<real>0.88</real>
+	<key>FontWidthSpacing</key>
+	<integer>1</integer>
 	<key>ProfileCurrentVersion</key>
 	<real>2.0699999999999998</real>
 	<key>SelectionColor</key>
